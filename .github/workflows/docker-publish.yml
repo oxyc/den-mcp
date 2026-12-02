@@ -221,7 +221,7 @@ jobs:
       - name: Gate on fixable critical OS findings
         run: |
           set -euo pipefail
-          jq '.Results |= map(select(.Class == "os-pkgs"))' trivy.json > gate.json
+            jq '.Results = ((.Results // []) | map(select(.Class == "os-pkgs")))' trivy.json > gate.json
           trivy convert --severity CRITICAL --exit-code 1 --format table gate.json
       - name: Report for code scanning
         continue-on-error: true
