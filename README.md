@@ -51,6 +51,7 @@ server opens (den-spec `wire/assistant-v1.md`). Title arguments are `type` (`mov
 | `den_play_on_tv` | `type`, `id`, `season?`, `episode?` (series; episode needs season), `tv?` (a TV's name) | `play` (TV queue) |
 | `den_play_trailer` | `type`, `id`, `tv?` | `play_trailer` (TV queue) |
 | `den_tv_status` | — | `GET /assistant/tv` (no request) |
+| `den_play_status` | `id` (the id a play's answer gave) | `GET /assistant/request/{seq}` (no request); how an earlier play stands: playing, failed with a reason, or preparing |
 
 Den's UI calls `dislike` **Not for me**, and it is also a taste signal that steers recommendations away: the tool's
 description tells a model to use it for "not for me", "not interested" and "stop suggesting this".
@@ -197,7 +198,16 @@ their attribution: derived from Wikipedia article text (CC BY-SA 4.0); people an
 den-edge is the OAuth 2.1 authorization server (PKCE S256, dynamic client registration, RFC 8414 metadata). Only a
 library member or the holder of a live guest invite can approve a connection. It signs access tokens as a compact JWS
 (`alg: EdDSA`, `typ: at+jwt`): `iss`, `aud` (this server's `/mcp`), `sub` (an opaque session id, never a library or a
-grant), `scope: den:search`, `exp`. They last 15 minutes and never past a guest's end of access.
+grant), `scope`, `exp`. They last 15 minutes and never past a guest's end of access.
+
+| Scope | Tools it lists | Consent |
+|---|---|---|
+| `den:search` | every discovery tool: `den_search`, `den_filter_titles`, `den_filter_values`, `den_find_people`, `den_title`, `den_similar`, `den_open_facet`, `search`, `fetch` | Always granted. A library member or a guest holding a live invite approves the connection on Den Web's consent page. |
+| `den:library.read` | `den_watchlist`, `den_continue_watching`, `den_history`, `den_ratings`, `den_recommend` | A library member only, never a guest, and only when `MCP_WRITE_KEY` is set. The token also needs a `dr` claim. |
+| `den:library.write` | `den_watchlist_add`, `den_watchlist_remove`, `den_mark_seen`, `den_rate`, `den_play_on_tv`, `den_play_trailer`, `den_tv_status`, `den_play_status` | A library member only, never a guest, and only when `MCP_WRITE_KEY` is set. The token also needs a `dw` claim. The consent page words it as "Allow changes to my library and playing on my TV". |
+
+A connection without a scope never sees that scope's tools, and `scopes_supported` in the protected-resource metadata
+lists only the scopes this server is configured for.
 
 This server checks each token with den-edge's public key alone — the algorithm is pinned, the type must be `at+jwt`,
 the signature strict — so no request calls den-edge. den-edge's relay refuses a revoked session's tokens before they get here. A missing or

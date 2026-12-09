@@ -33,6 +33,6 @@ COPY --from=release-metadata /den-version /den-version
 COPY --from=build /src/target/release/den-mcp /den-mcp
 EXPOSE 8096
 # scratch has no /etc/passwd, so the uid is numeric: 65532, the one every den image runs as. No HEALTHCHECK:
-# den-update probes /health when it deploys, and a periodic probe keeps an idle box awake.
+# the deployment probes /health when it deploys, and a periodic probe keeps an idle host awake.
 USER 65532:65532
 ENTRYPOINT ["/den-mcp"]
