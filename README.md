@@ -1,5 +1,24 @@
 # den-mcp
 
+Den is a film and series app for Apple TV, iPhone, iPad, the browser and smart TVs. It is a client for your own
+Stremio-compatible sources: Den ships no content and no sources, and plays only from the addons you configure.
+**den-mcp lets an assistant use Den**: it searches Den's index and, when a household member allows it, reads the
+watchlist and history or queues a change for a TV or Den Web to apply.
+
+| Repository | What it is |
+|---|---|
+| [den-edge](https://github.com/oxyc/den-edge) | Den Web (browser and smart-TV app) and the relay that syncs a household's encrypted library |
+| [den-hearth](https://github.com/oxyc/den-hearth) | the self-hosted media node: streams from your addons, trailers, subtitles, remux |
+| [den-atlas](https://github.com/oxyc/den-atlas) | the dataset addon: search, browse rows and "more like this" |
+| [den-dataset](https://github.com/oxyc/den-dataset) | builds the discovery dataset den-atlas serves |
+| [den-core](https://github.com/oxyc/den-core) | the shared library and sync rules, in Rust, for the Apple apps and Den Web |
+| [den-spec](https://github.com/oxyc/den-spec) | the wire formats and test vectors the others are held to |
+| **den-mcp** (this one) | the MCP server that lets an assistant search Den and, with consent, queue library changes |
+
+To work on it, see [CONTRIBUTING.md](CONTRIBUTING.md); to report a vulnerability, [SECURITY.md](SECURITY.md).
+
+## What it does
+
 Den's [MCP](https://modelcontextprotocol.io) server. Connect Claude or ChatGPT to Den Web's public origin and ask it
 things like *"a male actor, 30–50, in 2020s films"*, *"movies like Heat but Scandinavian"*, *"slow-burn 90s
 thrillers"* or *"who directed X, and what else did they make"*. It asks [den-atlas](https://github.com/oxyc/den-atlas)
