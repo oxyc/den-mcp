@@ -40,7 +40,7 @@ sha="$(git rev-parse HEAD)"
 command -v gh >/dev/null 2>&1 || {
     echo "error: gh is required to prove exact-main CI before tagging" >&2; exit 1; }
 
-# A tag whose CI failed publishes nothing, and den-update then reports "already at <digest>", which reads as
+# A tag whose CI failed publishes nothing, and an updater then reports "already at <digest>", which reads as
 # "nothing to deploy". So prove the exact commit's CI first and tag second.
 echo "==> waiting for exact-main candidate $sha"
 status=""; conclusion=""
@@ -86,5 +86,4 @@ fi
     echo "       logs: gh run view --repo $slug --log-failed" >&2
     exit 1
 }
-echo "v$version is signed and published. Deploy with:"
-echo "  ssh root@pve 'incus exec den -- env TUF_ROOT=/var/lib/den/sigstore den-update ${slug#*/}'"
+echo "v$version is signed and published. Deploy the new image (e.g. pull ghcr.io/$slug:$version)."
