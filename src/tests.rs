@@ -144,12 +144,15 @@ async fn stub_atlas() -> (String, Asked) {
     let addr = listener.local_addr().unwrap();
     let asked: Asked = Arc::default();
     let seen = asked.clone();
+    let rendezvous = Arc::new(tokio::sync::Barrier::new(4));
     tokio::spawn(async move {
         loop {
             let (stream, _) = listener.accept().await.unwrap();
             let seen = seen.clone();
+            let rendezvous = rendezvous.clone();
             let service = hyper::service::service_fn(move |req: Request<hyper::body::Incoming>| {
                 let seen = seen.clone();
+                let rendezvous = rendezvous.clone();
                 async move {
                     let path = req.uri().path_and_query().unwrap().to_string();
                     // `POST /recommend`: the body is kept as asked (after a `BODY ` marker) and answered with as many
@@ -201,9 +204,15 @@ async fn stub_atlas() -> (String, Asked) {
                             .body(Full::new(Bytes::from(refusal)))
                             .unwrap());
                     }
-                    // A slow question, for timing what is asked at once against what is asked in turn.
+                    // A 1950s question is answered only once all four decade questions are in flight together, which
+                    // tells what is asked at once from what is asked in turn without reading a clock. Asked in turn,
+                    // the rendezvous times out and the stub records it among the questions.
                     if path.contains("decade:1950") {
-                        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+                        let together =
+                            tokio::time::timeout(std::time::Duration::from_secs(5), rendezvous.wait());
+                        if together.await.is_err() {
+                            seen.lock().unwrap().push("NOT ASKED AT ONCE".to_owned());
+                        }
                     }
                     // One title is stale at once, so asking for it again revalidates.
                     let max_age = if path.contains("/series/1396") { 0 } else { 3600 };
@@ -965,23 +974,24 @@ async fn either_groups_are_one_item_each() {
 }
 
 /// An atlas older than birth-year ranges refuses one; the range is then asked by decade, the decades at once: four
-/// slow questions take about as long as one, not four times as long.
+/// slow questions take about as long as one, not four times as long. The stub answers none of the four until all are
+/// in flight, and the order they arrive in is not guaranteed, so the decades are compared as a set.
 #[tokio::test]
 async fn an_atlas_without_ranges_is_asked_by_decade_at_once() {
     let s = Server::new().await;
-    let started = std::time::Instant::now();
     let args = json!({ "sel": ["decade:1950"], "born_min": 1900, "born_max": 1939 });
     let answer = s.tool("den_find_people", args).await.unwrap();
-    let asked = s.asked.lock().unwrap().clone();
+    let mut asked = s.asked.lock().unwrap().clone();
+    // The refused range comes first: the decades are asked only once it has been refused.
     assert_eq!(asked[0], "/index/filter/all/people.json?sel=decade:1950&traits=born:1900-1939");
+    let mut decades = asked.split_off(1);
+    decades.sort();
     assert_eq!(
-        asked[1..],
+        decades,
         [1900, 1910, 1920, 1930]
             .map(|d| format!("/index/filter/all/people.json?sel=decade:1950&traits=born:{d}")),
-        "one question a decade"
+        "one question a decade, all in flight together"
     );
-    // Each takes 300 ms: in turn that is 1.2 s.
-    assert!(started.elapsed() < std::time::Duration::from_millis(900), "{:?}", started.elapsed());
     let notes = answer["notes"].to_string();
     assert!(notes.contains("asked by decade"), "{answer}");
     // Held to the years there: the 1976 the stub answers every decade with is outside them.
