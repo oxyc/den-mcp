@@ -39,6 +39,27 @@ Claude / ChatGPT ──OAuth 2.1──► den-edge (authorization server, consen
 
 ## Tools
 
+Every tool runs in this server. It reaches the household's data only through den-edge, with the caller's own token,
+and names titles through den-atlas. den-edge decides who may connect and which scopes a connection gets
+([Authorization](#authorization)); a TV or Den Web applies every change.
+
+| Tool | Scope | Who can allow it | Data it uses |
+|---|---|---|---|
+| `den_search`, `den_filter_titles`, `den_filter_values`, `den_find_people`, `den_title`, `den_similar`, `search`, `fetch` | `den:search` | a library member, or a guest with a live invite | den-atlas |
+| `den_open_facet` | `den:search` | same | den-atlas for preselection; a paid classifier only when the operator enables it (below) |
+| `den_watchlist_add`, `den_watchlist_remove`, `den_mark_seen`, `den_rate` | `den:library.write` | a library member, never a guest: "Allow changes to my library and playing on my TV" | den-edge `/assistant/dropbox` and `/assistant/append`; a TV or Den Web applies |
+| `den_play_on_tv`, `den_play_trailer` | `den:library.write` | same | den-edge `/assistant/tv`, then the TV queue (`/assistant/append`, `/assistant/request/{seq}`) |
+| `den_tv_status` | `den:library.write` | same | den-edge `/assistant/tv` |
+| `den_play_status` | `den:library.write` | same | den-edge `/assistant/request/{seq}` |
+| `den_watchlist`, `den_continue_watching`, `den_history`, `den_ratings` | `den:library.read` | a library member, never a guest: "Allow reading my watchlist and history" | den-edge `/assistant/projection`, named through den-atlas |
+| `den_recommend` | `den:library.read` | same | the projection, ranked by den-atlas `POST /recommend` |
+
+The write and read tools exist only when this server has `MCP_WRITE_KEY` and den-edge has the matching
+`MCP_WRITE_PUBLIC_KEY`. den-edge's own route reference lists the routes behind them
+([den-edge `docs/routes.md`](https://github.com/oxyc/den-edge/blob/main/docs/routes.md#assistant-mcp-connector)).
+
+### Discovery
+
 Titles are always `{type: movie|series, id}`; every title carries its Den Web `url`.
 
 | Tool | Parameters | Asks atlas |
@@ -49,11 +70,12 @@ Titles are always `{type: movie|series, id}`; every title carries its Den Web `u
 | `den_find_people` | `type?`, `sel?`, `sort?` (prominence, credits, name, youngest, oldest), `role?`, `gender?`, `age_min?`, `age_max?`, `born_min?`, `born_max?`, `living?`, `citizenship?` (names, codes or Q-ids), `occupation?`, `birthplace?` (Q-ids), `birthcountry?` (names, codes or Q-ids; the country of the birthplace, sent as the code or item), `page?`, `limit?` | `/index/filter/<type>/people.json` with `order=`; an atlas that answers no `order` ordered by credits, and the answer's note says so |
 | `den_title` | `type`, `id` | `/index/title/<type>/<id>.json` (with the ceremonies it won or was nominated at, `awards`) and `/index/studios/<type>/<id>.json` |
 | `den_similar` | `titles` (1–8), `sel?`, `mix_types?` (true), `page?`, `limit?` | `titles.json?sel=like:…` per title, interleaved |
+| `den_open_facet` | `question` (3–240 characters), `type?` | nothing while `OPEN_FACETS_ENABLED` is off: answers a `den_search` fallback. Enabled, it embedding-preselects atlas cards and classifies them ([Configuration](#configuration)) |
 | `search` | `query` | `den_search`, as ChatGPT's research tools call it: `{results: [{id: "movie:949", title, url}]}` |
 | `fetch` | `id` | `den_title` as text: `{id, title, text, url, metadata}` |
 
 Every tool declares an `outputSchema` and answers with `structuredContent` and the same JSON as text; the tools above
-are `readOnlyHint` and `idempotentHint`.
+are `readOnlyHint` and `idempotentHint`, except `den_open_facet`, which may spend on a provider and record a decision.
 
 ### Library writes
 
