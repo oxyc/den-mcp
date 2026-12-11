@@ -33,7 +33,7 @@ pub struct Config {
 pub struct Write {
     /// den-mcp's X-Wing secret: the key that opens the grant key in an access token's `dw` claim.
     pub key: [u8; 32],
-    /// den-edge, plain HTTP on den.network: `http://host:port`, no trailing slash.
+    /// den-edge, plain HTTP on the private network between the services: `http://host:port`, no trailing slash.
     pub edge: String,
     /// How long a play request waits to see whether the TV took it (den-spec §16).
     pub tv_wait: Duration,
@@ -162,7 +162,7 @@ impl Config {
                 let edge = env_opt("EDGE_URL").ok_or("EDGE_URL is required with MCP_WRITE_KEY (den-edge)")?;
                 let edge = origin(&edge)
                     .filter(|o| o.starts_with("http://"))
-                    .ok_or("EDGE_URL must be a bare http:// origin on den.network")?;
+                    .ok_or("EDGE_URL must be a bare http:// origin on the private network")?;
                 // An awake TV usually starts a play within seconds; a sleeping one may take longer than any tool
                 // call should, and `den_play_status` asks again without sending it twice.
                 Some(Write {
