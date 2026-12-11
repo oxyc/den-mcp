@@ -274,7 +274,8 @@ arguments, which are what someone asked.
 
 See `.env.example`. `ATLAS_URL` (plain http on the LAN) and `PUBLIC_ORIGIN` are required; `TOKEN_PUBLIC_KEYS` is
 den-edge's public key (base64url, comma-separated during a rotation). `MCP_WRITE_KEY` (optional, base64url of 32
-bytes) turns on the write tools and then needs `EDGE_URL`, den-edge's bare `http://` origin on den.network.
+bytes) turns on the write tools and then needs `EDGE_URL`, den-edge's bare `http://` origin on the private network
+between the services.
 
 `den_open_facet` is non-billing by default: it returns an explicit `den_search` fallback without contacting Atlas
 or a provider. A deployment must set `OPEN_FACETS_ENABLED=1` and every spend bound in `.env.example`, a pinned
@@ -303,6 +304,23 @@ Measured with `cargo run --release --example load` (a stub atlas answering a 24-
 | 8 concurrent callers | ~8,000 calls/s, p50 0.97 ms, p99 1.4 ms |
 
 The release binary is ~3.4 MB (2.85 MB before library writes and reads; `den-assistant`'s X-Wing, HPKE, AES-GCM and DEFLATE add ~0.38 MB).
+
+## Running it against your own atlas and edge
+
+den-mcp holds no data and no accounts: it needs a [den-atlas](https://github.com/oxyc/den-atlas) to search and a
+[den-edge](https://github.com/oxyc/den-edge) that signs the access tokens. Each release publishes a signed image,
+`ghcr.io/oxyc/den-mcp`, or build the binary with `cargo build --release`.
+
+1. Run atlas and den-edge, and put den-mcp where den-edge's relay can reach it. `/mcp` is served on the public origin
+   through that relay.
+2. Copy `.env.example` and set `ATLAS_URL` (atlas, plain http on the private network), `PUBLIC_ORIGIN` (the https
+   origin clients call `/mcp` on) and `TOKEN_PUBLIC_KEYS` (den-edge's token public key). Set `TOKEN_ISSUER` if it is
+   not the public origin.
+3. For the library tools, generate a key pair with `cargo run --example writekey`: give `MCP_WRITE_KEY` to den-mcp
+   with `EDGE_URL`, and `MCP_WRITE_PUBLIC_KEY` to den-edge. Without it only the discovery tools exist.
+4. `curl <den-mcp>/health` answers `{"status":"ok"}`; `degraded` with `no_token_keys` means `TOKEN_PUBLIC_KEYS` is
+   unset. Then add `<PUBLIC_ORIGIN>/mcp` as a connector in your assistant; den-edge's consent page asks which scopes
+   to allow ([Authorization](#authorization)).
 
 ## Development
 
