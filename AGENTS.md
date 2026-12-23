@@ -30,8 +30,10 @@ cargo test --locked
   availability) may reach a model; see "What an answer may carry" in the README.
 - **Never log arguments, keys or tokens.** The request log line is the method, route, status, timing, tool name and
   request id.
-- **Filter URLs are built in atlas's canonical spelling** in `src/sel.rs` and held to `testdata/facets-canonical.json`,
-  so one question is one cache entry. Change that file only together with atlas's contract.
+- **Filter URLs are built in atlas's canonical spelling** in `src/sel.rs` and held to
+  [den-spec](https://github.com/oxyc/den-spec)'s `vectors/atlas-filter-canonical-v1.json` (read from a sibling
+  `../den-spec` checkout or `DEN_SPEC_DIR`; set `DEN_SPEC_OPTIONAL=1` only when running without one), so one
+  question is one cache entry.
 - **Small and dependency-light.** The server uses hyper and tokio directly with no MCP SDK, on one runtime thread.
   Think twice before adding a dependency; the binary and its memory use are small on purpose.
 - **Do not bump `Cargo.toml`'s version.** Releases change only the `VERSION` file (`scripts/release.sh X.Y.Z`); the

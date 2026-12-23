@@ -28,6 +28,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Pinned den-spec checkout for the canonical atlas filter contract fixture.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: oxyc/den-spec
+          ref: 0ed64ab37f6d14ac214937ea6988339899029477
+          path: den-spec-checkout
       - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
         with:
           toolchain: stable
@@ -38,6 +44,8 @@ jobs:
       - name: Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Tests
+        env:
+          DEN_SPEC_DIR: ${{ github.workspace }}/den-spec-checkout
         run: cargo test --locked
 
   # The image is what ships, and it builds differently from `cargo build` (musl, scratch). Caught on the PR rather
