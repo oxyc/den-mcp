@@ -190,8 +190,9 @@ No MCP tool or paid provider is wired to that module yet. In particular, this sc
 calls. Atlas preselection, the production adapter, opt-in configuration and the queued permanent-facet path remain
 tracked in issue #6.
 
-Filter URLs are built in atlas's canonical spelling (`src/sel.rs`), held to atlas's own contract fixture
-(`testdata/facets-canonical.json`), so the same question is one cache entry here and in atlas.
+Filter URLs are built in atlas's canonical spelling (`src/sel.rs`), held to
+[den-spec](https://github.com/oxyc/den-spec)'s canonical fixture (`vectors/atlas-filter-canonical-v1.json`),
+so the same question is one cache entry here and in atlas.
 
 Either of several values of one kind is one item (den-atlas#89): `country:FR|IT` in `sel`, and a list in a trait
 argument (`citizenship: ["American", "British"]`, `role: ["cast", "director"]`); a list of lists holds every group
