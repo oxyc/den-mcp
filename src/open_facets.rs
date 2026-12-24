@@ -110,6 +110,9 @@ impl JevProvider {
             endpoint.parse().map_err(|_| Error::Invalid("provider endpoint is not a URL".into()))?;
         let authorization = hyper::header::HeaderValue::from_str(&format!("Bearer {api_key}"))
             .map_err(|_| Error::Invalid("provider API key is not a valid header value".into()))?;
+        // hyper-rustls 0.27.11 deprecates `with_webpki_roots()` in favor of passing a rustls provider
+        // explicitly; den-mcp does not depend on `rustls` directly and keeps `ring` through hyper-rustls.
+        #[allow(deprecated)]
         let connector = hyper_rustls::HttpsConnectorBuilder::new()
             .with_webpki_roots()
             .https_or_http()
