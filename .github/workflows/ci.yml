@@ -49,8 +49,9 @@ jobs:
         run: cargo test --locked
 
   # The image is what ships, and it builds differently from `cargo build` (musl, scratch). Caught on the PR rather
-  # than at tag time, for amd64 — the only arch the box runs. It reads main's cache but does not write it, so an
-  # unmerged revision never overwrites the durable release cache.
+  # than at tag time, for amd64 — the only arch the box runs. It uses its own `pr-image` cache scope (with
+  # `release-image` as a read-only fallback for base layers) so an unmerged revision never overwrites the durable
+  # release cache.
   build-pr:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -78,8 +79,12 @@ jobs:
           build-args: |
             DEN_VERSION=${{ steps.source.outputs.version }}
             GIT_REVISION=${{ github.sha }}
-            CARGO_PROFILE_RELEASE_LTO=thin
-          cache-from: type=gha,scope=release-image
+            CARGO_PROFILE_RELEASE_LTO=off
+            CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+          cache-from: |
+            type=gha,scope=pr-image
+            type=gha,scope=release-image
+          cache-to: type=gha,mode=max,scope=pr-image
 
   # Main builds, probes and scans an immutable candidate while the test job runs. It is unsigned and never receives
   # :latest here; docker-publish promotes it only after this exact workflow has succeeded.

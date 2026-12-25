@@ -5,15 +5,15 @@
 FROM rust:1-alpine AS build
 RUN apk add --no-cache musl-dev
 WORKDIR /src
+# Shipped images default to the Cargo.toml release profile (fat LTO, single codegen unit). PR builds override
+# these to skip LTO and cache their own dependency layer under `scope=pr-image` without touching `release-image`.
+ARG CARGO_PROFILE_RELEASE_LTO=fat
+ARG CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
 # Cache deps: build against the manifests and a dummy main first, so a code-only change re-runs only the final
 # (LTO'd) link of this crate. Cargo.toml's version is fixed (the release version lives in VERSION and reaches the
 # image as DEN_VERSION below), so a release commit leaves this layer cached.
 COPY Cargo.toml Cargo.lock ./
 RUN mkdir src && echo 'fn main() {}' > src/main.rs && cargo build --release --locked && rm -rf src
-# Shipped images default to the Cargo.toml release profile (fat LTO, single codegen unit). PR builds override
-# these after the dependency layer so they reuse main's cached layer without paying for fat LTO.
-ARG CARGO_PROFILE_RELEASE_LTO=fat
-ARG CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
 COPY src ./src
 # rust:alpine's default host target is x86_64-unknown-linux-musl → a fully static binary; `strip` is in the profile.
 RUN touch src/main.rs && cargo build --release --locked
