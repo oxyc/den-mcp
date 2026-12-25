@@ -78,6 +78,8 @@ jobs:
           build-args: |
             DEN_VERSION=${{ steps.source.outputs.version }}
             GIT_REVISION=${{ github.sha }}
+            CARGO_PROFILE_RELEASE_LTO=off
+            CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
           cache-from: type=gha,scope=release-image
 
   # Main builds, probes and scans an immutable candidate while the test job runs. It is unsigned and never receives

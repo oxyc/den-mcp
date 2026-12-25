@@ -10,6 +10,10 @@ WORKDIR /src
 # image as DEN_VERSION below), so a release commit leaves this layer cached.
 COPY Cargo.toml Cargo.lock ./
 RUN mkdir src && echo 'fn main() {}' > src/main.rs && cargo build --release --locked && rm -rf src
+# Shipped images default to the Cargo.toml release profile (fat LTO, single codegen unit). PR builds override
+# these after the dependency layer so they reuse main's cached layer without paying for fat LTO.
+ARG CARGO_PROFILE_RELEASE_LTO=fat
+ARG CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
 COPY src ./src
 # rust:alpine's default host target is x86_64-unknown-linux-musl → a fully static binary; `strip` is in the profile.
 RUN touch src/main.rs && cargo build --release --locked
