@@ -5,6 +5,10 @@
 FROM rust:1-alpine AS build
 RUN apk add --no-cache musl-dev
 WORKDIR /src
+# Shipped images default to the Cargo.toml release profile (fat LTO, single codegen unit). PR builds override
+# these to skip LTO and cache their own dependency layer under `scope=pr-image` without touching `release-image`.
+ARG CARGO_PROFILE_RELEASE_LTO=fat
+ARG CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
 # Cache deps: build against the manifests and a dummy main first, so a code-only change re-runs only the final
 # (LTO'd) link of this crate. Cargo.toml's version is fixed (the release version lives in VERSION and reaches the
 # image as DEN_VERSION below), so a release commit leaves this layer cached.

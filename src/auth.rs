@@ -129,15 +129,26 @@ pub fn verify(
 /// signature is checked once, not on every call. Keyed by the whole token, so nothing but that exact token (its claims
 /// and signature both) is taken from here. Bounded; the issuer, audience and keys are the server's own and never
 /// change while it runs.
-#[derive(Default)]
 pub struct Verified {
     seen: Mutex<HashMap<String, (Caller, u64)>>,
+    cap: usize,
 }
 
 /// The most verified tokens kept.
 const VERIFIED_KEPT: usize = 1024;
 
+impl Default for Verified {
+    fn default() -> Self {
+        Self { seen: Mutex::default(), cap: VERIFIED_KEPT }
+    }
+}
+
 impl Verified {
+    #[cfg(test)]
+    fn with_cap(cap: usize) -> Self {
+        Self { seen: Mutex::default(), cap }
+    }
+
     pub fn verify(
         &self,
         header: Option<&str>,
@@ -155,9 +166,9 @@ impl Verified {
         }
         let (caller, exp) = check(token, keys, issuer, audience, now)?;
         let mut seen = self.seen.lock().unwrap_or_else(|e| e.into_inner());
-        if seen.len() >= VERIFIED_KEPT {
+        if seen.len() >= self.cap {
             seen.retain(|_, (_, exp)| fresh(*exp));
-            if seen.len() >= VERIFIED_KEPT {
+            if seen.len() >= self.cap {
                 seen.clear();
             }
         }
@@ -444,13 +455,14 @@ pub mod tests {
             Err(Refused::Invalid("expired"))
         );
         // Bounded, however many tokens come.
-        for n in 0..(VERIFIED_KEPT as u64 + 50) {
+        let small = Verified::with_cap(16);
+        for n in 0..24u64 {
             let mut c = claims(now);
             c["sub"] = format!("s{n}").into();
             let t = format!("Bearer {}", token(&key(), &c));
-            verified.verify(Some(&t), &[key().verifying_key()], iss, aud, now).unwrap();
+            small.verify(Some(&t), &[key().verifying_key()], iss, aud, now).unwrap();
         }
-        assert!(verified.kept() <= VERIFIED_KEPT);
+        assert!(small.kept() <= 16);
     }
 
     #[test]
